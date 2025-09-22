@@ -1,0 +1,456 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Product Reviews Analyzer</title>
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Inter Font -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            @apply bg-gray-100 text-gray-800;
+        }
+        .page-content {
+            @apply hidden;
+        }
+        .pie-slice {
+            transition: all 0.5s ease-in-out;
+            transform-origin: 50% 50%;
+        }
+    </style>
+</head>
+<body class="min-h-screen flex items-center justify-center p-4">
+
+    <!-- Main Container -->
+    <div class="bg-white rounded-2xl shadow-lg p-6 w-full max-w-4xl space-y-6">
+
+        <!-- Landing Page -->
+        <div id="landing-page" class="page-content block">
+            <div class="text-center space-y-4">
+                <h1 class="text-4xl font-bold text-indigo-700">Product Reviews Analyzer</h1>
+                <p class="text-lg text-gray-600 max-w-2xl mx-auto">
+                    This intelligent Java-based application uses **Natural Language Processing (NLP)** via the **Stanford CoreNLP** toolkit to analyze and classify product reviews as positive, negative, or neutral. It features a REST API, Redis for data persistence, and a user interface for seamless interaction.
+                </p>
+                <button onclick="showPage('main-page')" class="px-6 py-3 bg-indigo-600 text-white font-medium rounded-full shadow-md hover:bg-indigo-700 transition-all duration-300">
+                    Explore
+                </button>
+            </div>
+        </div>
+
+        <!-- Reviews Page -->
+        <div id="main-page" class="page-content space-y-6">
+            <h2 class="text-3xl font-semibold text-center text-gray-700">All Reviews</h2>
+
+            <!-- Top Controls -->
+            <div class="flex flex-col sm:flex-row justify-between items-center space-y-4 sm:space-y-0">
+                <div id="pagination-controls" class="flex items-center space-x-2">
+                    <button id="prev-btn" onclick="goToPage(-1)" class="p-2 bg-gray-200 text-gray-600 rounded-lg hover:bg-gray-300 transition-colors">Previous</button>
+                    <span id="page-info" class="text-gray-600">Page 1</span>
+                    <button id="next-btn" onclick="goToPage(1)" class="p-2 bg-gray-200 text-gray-600 rounded-lg hover:bg-gray-300 transition-colors">Next</button>
+                </div>
+                <button onclick="clearReviews()" class="px-4 py-2 bg-red-500 text-white font-medium rounded-lg shadow-sm hover:bg-red-600 transition-colors">
+                    Clear All Reviews
+                </button>
+            </div>
+
+            <!-- Reviews List -->
+            <div id="reviews-list" class="bg-gray-50 rounded-lg p-4 shadow-inner min-h-[300px] overflow-y-auto max-h-[50vh] space-y-4">
+                <p class="text-center text-gray-500">Loading reviews...</p>
+            </div>
+
+            <!-- Action Buttons -->
+            <div class="flex flex-col sm:flex-row justify-between items-center space-y-4 sm:space-y-0 mt-6">
+                <div class="flex space-x-4">
+                    <button onclick="checkSentiment()" class="px-6 py-3 bg-blue-500 text-white font-medium rounded-lg shadow-md hover:bg-blue-600 transition-colors">
+                        Check-Sentiment
+                    </button>
+                    <button onclick="showPage('analysis-page')" class="px-6 py-3 bg-emerald-500 text-white font-medium rounded-lg shadow-md hover:bg-emerald-600 transition-colors">
+                        Analyse
+                    </button>
+                </div>
+            </div>
+
+            <!-- New Review Input -->
+            <div class="mt-6 flex flex-col sm:flex-row items-center space-y-4 sm:space-y-0 sm:space-x-4">
+                <textarea id="review-text-input" placeholder="Enter a new review text..." class="flex-1 p-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500 transition-all"></textarea>
+                <button onclick="createReview()" class="px-6 py-3 bg-indigo-500 text-white font-medium rounded-lg shadow-md hover:bg-indigo-600 transition-colors w-full sm:w-auto">
+                    Send
+                </button>
+            </div>
+            
+            <!-- Sentiment Score Modal -->
+            <div id="sentiment-modal" class="hidden fixed inset-0 bg-gray-800 bg-opacity-75 flex items-center justify-center p-4">
+                <div class="bg-white rounded-xl shadow-2xl p-6 w-full max-w-md space-y-4">
+                    <div class="flex justify-between items-center">
+                        <h3 class="text-xl font-semibold text-gray-700">Sentiment Score</h3>
+                        <button onclick="hideModal('sentiment-modal')" class="text-gray-500 hover:text-gray-800 transition-colors">&times;</button>
+                    </div>
+                    <div id="sentiment-results" class="space-y-2 text-gray-600"></div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Analysis Page -->
+        <div id="analysis-page" class="page-content space-y-6">
+            <h2 class="text-3xl font-semibold text-center text-gray-700">Sentiment Analysis Dashboard</h2>
+
+            <!-- Top Controls -->
+            <div class="flex flex-col sm:flex-row items-center justify-between space-y-4 sm:space-y-0">
+                <div class="flex items-center space-x-4">
+                    <label for="chart-type" class="text-gray-600 font-medium">Chart Type:</label>
+                    <select id="chart-type" class="p-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500 transition-colors">
+                        <option value="bar">Bar Chart</option>
+                        <option value="pie">Pie Chart</option>
+                    </select>
+                    <button onclick="generateChart()" class="px-4 py-2 bg-emerald-500 text-white font-medium rounded-lg shadow-sm hover:bg-emerald-600 transition-colors">
+                        Generate
+                    </button>
+                </div>
+                <button onclick="showPage('main-page')" class="px-4 py-2 bg-gray-500 text-white font-medium rounded-lg shadow-sm hover:bg-gray-600 transition-colors">
+                    Back
+                </button>
+            </div>
+
+            <!-- Chart Area -->
+            <div id="chart-container" class="bg-gray-50 rounded-lg p-4 shadow-inner min-h-[400px] flex items-center justify-center">
+                <p class="text-center text-gray-500">Select a chart type and click 'Generate' to see the analysis.</p>
+            </div>
+        </div>
+
+    </div>
+
+    <script>
+        const REVIEWS_API = 'http://localhost:8080/api/v1/reviews';
+        const HASH_KEY = "reviews";
+        let currentPage = 1;
+        const pageSize = 10;
+        let allReviews = [];
+
+        // --- View & Navigation Management ---
+        function showPage(pageId) {
+            document.querySelectorAll('.page-content').forEach(page => page.classList.add('hidden'));
+            document.getElementById(pageId).classList.remove('hidden');
+            if (pageId === 'main-page') {
+                fetchReviews();
+            }
+        }
+
+        function showModal(modalId) {
+            document.getElementById(modalId).classList.remove('hidden');
+        }
+
+        function hideModal(modalId) {
+            document.getElementById(modalId).classList.add('hidden');
+        }
+
+        // --- API and Data Handling ---
+        async function fetchReviews() {
+            try {
+                const response = await fetch(`${REVIEWS_API}/get-all-reviews?page=${currentPage}&size=${pageSize}`);
+                if (!response.ok) throw new Error('Failed to fetch reviews.');
+                const pageData = await response.json();
+                
+                // Fix: Access the content array from the Page object
+                const reviews = pageData.content; 
+                renderReviews(reviews);
+                updatePaginationControls(pageData);
+            } catch (error) {
+                console.error("Error fetching reviews:", error);
+                document.getElementById('reviews-list').innerHTML = `<p class="text-center text-red-500">Error: Could not load reviews.</p>`;
+            }
+        }
+
+        async function createReview() {
+            const reviewText = document.getElementById('review-text-input').value.trim();
+            if (!reviewText) return;
+
+            try {
+                const response = await fetch(`${REVIEWS_API}/create-review`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ reviewText })
+                });
+                if (!response.ok) throw new Error('Failed to create review.');
+                document.getElementById('review-text-input').value = '';
+                currentPage = 1; // Reset to first page after adding a new review
+                fetchReviews();
+            } catch (error) {
+                console.error("Error creating review:", error);
+            }
+        }
+
+        async function clearReviews() {
+            try {
+                const response = await fetch(`${REVIEWS_API}/clear-reviews`, { method: 'POST' });
+                if (!response.ok) throw new Error('Failed to clear reviews.');
+                currentPage = 1;
+                fetchReviews();
+            } catch (error) {
+                console.error("Error clearing reviews:", error);
+            }
+        }
+
+        async function checkSentiment() {
+            const selectedReviews = Array.from(document.querySelectorAll('input[type="checkbox"]:checked'))
+                .map(checkbox => checkbox.closest('.review-item').dataset.reviewText);
+
+            if (selectedReviews.length === 0) {
+                // Use a custom message box instead of alert()
+                document.getElementById('sentiment-results').innerHTML = `<p class="text-center text-gray-500">Please select at least one review.</p>`;
+                showModal('sentiment-modal');
+                return;
+            }
+
+            try {
+                const response = await fetch(`${REVIEWS_API}/get-score`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ reviews: selectedReviews })
+                });
+                if (!response.ok) throw new Error('Failed to get sentiment scores.');
+                const data = await response.json();
+                renderSentimentResults(data);
+                showModal('sentiment-modal');
+            } catch (error) {
+                console.error("Error checking sentiment:", error);
+                document.getElementById('sentiment-results').innerHTML = `<p class="text-center text-red-500">Error: Could not get scores.</p>`;
+                showModal('sentiment-modal');
+            }
+        }
+
+        async function generateChart() {
+            const reviewsData = allReviews.map(review => review.reviewText);
+            if (reviewsData.length === 0) {
+                 document.getElementById('chart-container').innerHTML = `<p class="text-center text-gray-500">No reviews to analyze.</p>`;
+                 return;
+            }
+
+            try {
+                const response = await fetch(`${REVIEWS_API}/graphical`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ reviews: reviewsData })
+                });
+                if (!response.ok) throw new Error('Failed to get graphical data.');
+                const data = await response.json();
+                renderChart(data);
+            } catch (error) {
+                console.error("Error generating chart:", error);
+                document.getElementById('chart-container').innerHTML = `<p class="text-center text-red-500">Error: Could not generate chart.</p>`;
+            }
+        }
+
+        // --- UI Rendering ---
+        function renderReviews(reviews) {
+            const reviewsList = document.getElementById('reviews-list');
+            reviewsList.innerHTML = '';
+            if (reviews.length === 0) {
+                reviewsList.innerHTML = `<p class="text-center text-gray-500">No reviews to display. Add one above!</p>`;
+                return;
+            }
+            
+            reviews.forEach(review => {
+                const reviewItem = document.createElement('div');
+                reviewItem.dataset.reviewText = review.reviewText;
+                reviewItem.classList.add('flex', 'items-start', 'space-x-4', 'p-3', 'bg-white', 'rounded-lg', 'shadow-sm', 'review-item');
+                reviewItem.innerHTML = `
+                    <input type="checkbox" class="mt-1.5 form-checkbox h-4 w-4 text-indigo-600 rounded-md transition-colors">
+                    <p class="flex-1 text-gray-700">${review.reviewText}</p>
+                `;
+                reviewsList.appendChild(reviewItem);
+            });
+            // Update the global reviews list for chart generation
+            allReviews = reviews;
+        }
+
+        function getSentimentLabel(score) {
+            // The score is an integer from 0 to 4. We will map this to a sentiment label.
+            if (score >= 3.5) return 'Very Positive';
+            if (score >= 2.5) return 'Positive';
+            if (score > 1.5) return 'Neutral';
+            if (score > 0.5) return 'Negative';
+            return 'Very Negative';
+        }
+        
+        function renderSentimentResults(data) {
+            const resultsDiv = document.getElementById('sentiment-results');
+            resultsDiv.innerHTML = '';
+
+            const analyzedReviews = data.analyzedReviews;
+            if (!analyzedReviews || analyzedReviews.length === 0) {
+                resultsDiv.innerHTML = `<p class="text-center text-gray-500">No reviews selected for sentiment analysis.</p>`;
+                return;
+            }
+
+            // Calculate the overall average score
+            const totalScore = analyzedReviews.reduce((sum, review) => sum + review.score, 0);
+            const averageScore = totalScore / analyzedReviews.length;
+            const overallSentimentLabel = getSentimentLabel(averageScore);
+
+            // Display the overall summary
+            const overallSummaryDiv = document.createElement('div');
+            overallSummaryDiv.classList.add('text-center', 'space-y-2', 'pb-4', 'border-b', 'border-gray-200');
+            overallSummaryDiv.innerHTML = `
+                <p class="text-lg font-semibold">Overall Sentiment: <span class="font-bold">${overallSentimentLabel}</span></p>
+                <p class="text-sm text-gray-500">Average Score: ${averageScore.toFixed(2)}</p>
+            `;
+            resultsDiv.appendChild(overallSummaryDiv);
+
+            // Display individual review scores
+            const individualResultsDiv = document.createElement('div');
+            individualResultsDiv.classList.add('mt-4', 'space-y-3', 'max-h-64', 'overflow-y-auto');
+
+            analyzedReviews.forEach(review => {
+                const reviewItem = document.createElement('div');
+                reviewItem.classList.add('p-3', 'bg-gray-100', 'rounded-lg', 'shadow-inner');
+                const sentimentLabel = getSentimentLabel(review.score);
+                let colorClass = '';
+                if (sentimentLabel.includes('Positive')) colorClass = 'text-green-600';
+                else if (sentimentLabel.includes('Negative')) colorClass = 'text-red-600';
+                else colorClass = 'text-blue-600';
+
+                reviewItem.innerHTML = `
+                    <p class="font-medium text-gray-800">${review.reviewText}</p>
+                    <p class="text-sm text-gray-600 mt-1">
+                        Score: <span class="font-semibold ${colorClass}">${review.score} (${sentimentLabel})</span>
+                    </p>
+                `;
+                individualResultsDiv.appendChild(reviewItem);
+            });
+            resultsDiv.appendChild(individualResultsDiv);
+        }
+        
+        function renderChart(data) {
+            const container = document.getElementById('chart-container');
+            container.innerHTML = '';
+            
+            const chartType = document.getElementById('chart-type').value;
+            const sentimentData = data.sentimentCounts;
+            const labels = Object.keys(sentimentData);
+            const values = Object.values(sentimentData);
+
+            // A helper function to get the Tailwind color class based on the sentiment label
+            function getChartColor(label) {
+                if (label.includes('Positive')) return 'bg-emerald-500';
+                if (label.includes('Negative')) return 'bg-red-500';
+                if (label.includes('Neutral')) return 'bg-blue-500';
+                return 'bg-gray-400';
+            }
+
+            if (chartType === 'bar') {
+                container.innerHTML = `<h3 class="text-center font-bold text-gray-700 text-lg mb-4">Bar Chart</h3>`;
+                const chartDiv = document.createElement('div');
+                chartDiv.classList.add('flex', 'justify-around', 'items-end', 'h-[300px]', 'w-full', 'p-4');
+                container.appendChild(chartDiv);
+                
+                const maxValue = Math.max(...values);
+                
+                labels.forEach((label, index) => {
+                    const value = values[index];
+                    const bar = document.createElement('div');
+                    const height = `${(value / maxValue) * 100}%`;
+                    const colorClass = getChartColor(label);
+                    
+                    bar.classList.add('flex', 'flex-col', 'items-center', 'w-12', 'rounded-t-lg', 'transition-all', 'duration-500', colorClass);
+                    bar.style.height = height;
+                    bar.innerHTML = `
+                        <span class="mt-auto mb-1 text-xs text-white">${value}</span>
+                        <div class="w-full text-center p-1 bg-gray-700 text-white text-xs rounded-t-lg">${label}</div>
+                    `;
+                    chartDiv.appendChild(bar);
+                });
+
+            } else if (chartType === 'pie') {
+                container.innerHTML = `<h3 class="text-center font-bold text-gray-700 text-lg mb-4">Pie Chart</h3>`;
+                const total = values.reduce((sum, val) => sum + val, 0);
+                
+                if (total === 0) {
+                    container.innerHTML = `<p class="text-center text-gray-500">No data to display in the chart.</p>`;
+                    return;
+                }
+
+                let gradientString = 'conic-gradient(';
+                let currentPercentage = 0;
+
+                const tailwindColorMap = {
+                    'Positive': '#34d399',      // emerald-500
+                    'Negative': '#ef4444',      // red-500
+                    'Neutral': '#3b82f6',       // blue-500
+                    'Very Positive': '#34d399',
+                    'Very Negative': '#ef4444'
+                };
+                
+                labels.forEach((label, index) => {
+                    const value = values[index];
+                    if (value === 0) return;
+                    
+                    const percentage = (value / total) * 100;
+                    const color = tailwindColorMap[label];
+                    
+                    gradientString += `${color} ${currentPercentage}% ${currentPercentage + percentage}%, `;
+                    currentPercentage += percentage;
+                });
+                
+                // Remove the trailing comma and space
+                gradientString = gradientString.slice(0, -2) + ')';
+                
+                const chartAndLegendContainer = document.createElement('div');
+                chartAndLegendContainer.classList.add('flex', 'flex-col', 'items-center', 'space-y-4', 'sm:flex-row', 'sm:space-y-0', 'sm:space-x-8');
+
+                const pieChart = document.createElement('div');
+                pieChart.classList.add('w-48', 'h-48', 'rounded-full', 'shadow-lg');
+                pieChart.style.background = gradientString;
+                
+                const legend = document.createElement('div');
+                legend.classList.add('flex', 'flex-col', 'space-y-2');
+                labels.forEach(label => {
+                    const value = sentimentData[label];
+                    if (value > 0) {
+                        const legendItem = document.createElement('div');
+                        const color = tailwindColorMap[label];
+                        legendItem.classList.add('flex', 'items-center', 'space-x-2', 'text-sm', 'text-gray-700');
+                        legendItem.innerHTML = `
+                            <span class="w-4 h-4 rounded-full" style="background-color: ${color}"></span>
+                            <span>${label} (${value})</span>
+                        `;
+                        legend.appendChild(legendItem);
+                    }
+                });
+                
+                chartAndLegendContainer.appendChild(pieChart);
+                chartAndLegendContainer.appendChild(legend);
+
+                container.appendChild(chartAndLegendContainer);
+            }
+        }
+
+        // --- Pagination Logic ---
+        function goToPage(direction) {
+            const nextPage = currentPage + direction;
+            if (nextPage >= 0) {
+                currentPage = nextPage;
+                fetchReviews();
+            }
+        }
+
+        function updatePaginationControls(pageData) {
+            const prevBtn = document.getElementById('prev-btn');
+            const nextBtn = document.getElementById('next-btn');
+            
+            // Fix: Use the page metadata from the response
+            prevBtn.disabled = pageData.number === 0;
+            nextBtn.disabled = pageData.number >= pageData.totalPages - 1;
+            document.getElementById('page-info').textContent = `Page ${pageData.number + 1} of ${pageData.totalPages}`;
+        }
+
+        // Initial fetch on page load
+        window.onload = () => showPage('landing-page');
+
+    </script>
+</body>
+</html>
