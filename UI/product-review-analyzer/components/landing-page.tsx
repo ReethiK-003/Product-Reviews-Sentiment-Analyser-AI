@@ -284,7 +284,7 @@ export function LandingPage() {
       {/* Footer */}
       <footer className="border-t bg-muted/30 py-8 px-4">
         <div className="container mx-auto text-center text-muted-foreground">
-          <p>© 2024 ReviewSense. Advanced Product Review Analytics Platform.</p>
+          <p>© 2025 ReviewSense. Advanced Product Review Analytics Platform.</p>
         </div>
       </footer>
     </div>
